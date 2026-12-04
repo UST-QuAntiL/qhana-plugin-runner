@@ -105,7 +105,7 @@ def _make_wrapper_adhoc(
         _bpmn("adHocSubProcess"),
         attrib={
             "id": wrapper_id,
-            "name": f"Extracted Fragment {fid}",
+            "name": f"Extracted Fragment {fid}",  # TODO: better name if possible!
         },
     )
     wrapper.set(_qhana("fragmentRef"), fid)
@@ -131,6 +131,7 @@ def _make_wrapper_adhoc(
     return wrapper
 
 
+# FIXME refactor: split up
 def _build_main_process(
     original_process: ET.Element,
     nodes: Dict[str, Node],
@@ -547,6 +548,7 @@ def _find_child_by_id(parent: ET.Element, target_id: str) -> Optional[ET.Element
     return None
 
 
+# FIXME refactor: split up AND transform untransformed QHAna service tasks and step tasks...
 def _build_fragment_process(
     region: Region,
     nodes: Dict[str, Node],

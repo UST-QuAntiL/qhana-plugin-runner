@@ -80,6 +80,8 @@ def split_workflow(
     return SplitResult(main_xml=main_xml, fragments=fragments)
 
 
+# FIXME this should probably not just write to disk somewhere (might break in the docker setup)
+# Use database blob storage or standard plugin file IO methods instead
 def write_split_outputs(
     bpmn_xml: str,
     out_dir: Path,

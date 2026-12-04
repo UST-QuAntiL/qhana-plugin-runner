@@ -1,6 +1,6 @@
 from collections import defaultdict
 from time import time
-from typing import Dict, Literal, Optional
+from typing import Literal
 from xml.etree import ElementTree
 
 from celery.utils.log import get_task_logger
@@ -47,7 +47,7 @@ def deploy_workflow(
     workflow_url: str,
     workflow_id,
     deploy_as: Literal["plugin", "workflow", "ui-template"] = "plugin",
-    base_url: Optional[str] = None,
+    base_url: str | None = None,
 ):
     if deploy_as == "plugin":
         with PLUGIN_REGISTRY_CLIENT as client:
@@ -90,7 +90,7 @@ def deploy_workflow(
         _deploy_as_ui_template(workflow_id, base_url=base_url)
 
 
-def _deploy_as_ui_template(workflow_id, base_url: Optional[str] = None):
+def _deploy_as_ui_template(workflow_id, base_url: str | None = None):
     plugin_instance = plugin.WorkflowEditor.instance
     if not plugin_instance:
         TASK_LOGGER.error("No WorkflowEditor plugin instance available.")
@@ -164,7 +164,7 @@ def _deploy_as_ui_template(workflow_id, base_url: Optional[str] = None):
 
 def _get_main_original_pid(main_xml: str) -> str:
     root = ElementTree.fromstring(main_xml)
-    for proc in root.iter(f"{{http://www.omg.org/spec/BPMN/20100524/MODEL}}process"):
+    for proc in root.iter("{{http://www.omg.org/spec/BPMN/20100524/MODEL}}process"):
         pid = proc.get("id") or ""
         if pid.endswith("_main"):
             return pid[: -len("_main")]
@@ -178,13 +178,14 @@ BPMN_MODEL_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 
 def _deploy_fragment_as_plugin(
     frag: FragmentResult,
-    base_url: Optional[str] = None,
-) -> Optional[str]:
+    base_url: str | None = None,
+) -> str | None:
     plugin_instance = plugin.WorkflowEditor.instance
     if not plugin_instance:
         TASK_LOGGER.error("No WorkflowEditor plugin instance available.")
         return None
 
+    # TODO: just use the process ID?
     frag_blob_id = f"fragment_{frag.fragment_id}_{frag.process_id}"
     DataBlob.set_value(
         plugin_instance.name,
@@ -224,9 +225,10 @@ def _deploy_fragment_as_plugin(
     return frag.process_id
 
 
+# TODO: move method to splitting?
 def _patch_main_xml(
     main_xml: str,
-    topic_to_plugin_id: Dict[str, str],
+    topic_to_plugin_id: dict[str, str],
 ) -> str:
     root = ElementTree.fromstring(main_xml)
 
@@ -237,6 +239,7 @@ def _patch_main_xml(
 
         deployed_id = topic_to_plugin_id[topic]
 
+        # FIXME: use new style service tasks
         service_task.set(f"{{{CAMUNDA_NS_URI}}}topic", f"plugin.{deployed_id}")
 
         ext = service_task.find(f"{{{BPMN_MODEL_NS}}}extensionElements")

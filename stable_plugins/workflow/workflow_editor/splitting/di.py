@@ -19,6 +19,20 @@ from .models import (
 )
 
 
+# FIXME: move to separate module? (i.e. into models???)
+for _prefix, _uri in (
+    ("bpmn", BPMN_NS),
+    ("bpmndi", BPMNDI_NS),
+    ("dc", OMGDC_NS),
+    ("di", OMGDI_NS),
+    ("camunda", CAMUNDA_NS),
+    ("qhana", QHANA_NS),
+    ("xsi", XSI_NS),
+):
+    ET.register_namespace(_prefix, _uri)
+del _prefix, _uri
+
+
 def _index_original_di(
     original_root: ET.Element,
 ) -> Tuple[Dict[str, ET.Element], Dict[str, ET.Element], Optional[ET.Element]]:
@@ -523,6 +537,7 @@ def _collect_ids(elem: ET.Element) -> Set[str]:
     return ids
 
 
+# FIXME refactor: split up
 def _build_fragment_di(
     original_root: ET.Element,
     fragment_process: ET.Element,
@@ -888,16 +903,3 @@ def _serialize(root: ET.Element) -> str:
     """Serialize an ElementTree to an XML string with a declaration."""
     ET.indent(root, space="  ")
     return ET.tostring(root, encoding="utf-8", xml_declaration=True).decode("utf-8")
-
-
-for _prefix, _uri in (
-    ("bpmn", BPMN_NS),
-    ("bpmndi", BPMNDI_NS),
-    ("dc", OMGDC_NS),
-    ("di", OMGDI_NS),
-    ("camunda", CAMUNDA_NS),
-    ("qhana", QHANA_NS),
-    ("xsi", XSI_NS),
-):
-    ET.register_namespace(_prefix, _uri)
-del _prefix, _uri

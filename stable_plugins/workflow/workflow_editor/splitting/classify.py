@@ -137,8 +137,9 @@ def _is_qhana_task(elem: ET.Element) -> bool:
             return False
         return (
             ctopic == "qhana-task"
-            or ctopic.startswith("plugin.")
-            or ctopic.startswith("plugin-step.")
+            # this should probably only work with new style workflows...
+            or ctopic.startswith("plugin.")  # TODO raise split not supported
+            or ctopic.startswith("plugin-step.")  # TODO raise split not supported
         )
     return False
 

@@ -188,6 +188,7 @@ class ParsedWorkflow:
 @dataclass()
 class UiTemplateTaskGroup:
     element: ActivityLike | GateLike
+    # TODO use outgoing in template tabs
     outgoing: List["UiTemplateTaskGroup"] = field(default_factory=list)
     children: List["UiTemplateTaskGroup"] = field(default_factory=list)
     plugin_filter: Optional[dict] = None
@@ -200,6 +201,7 @@ class UiTemplateTaskGroup:
     @property
     def name(self) -> str:
         if isinstance(self.element, GateLike):
+            # TODO add tab completing conditions
             if self.element.type_ == BPMN.exclusiveGateway:
                 return "Loop XOR" if self.is_loop else "XOR"
             elif self.element.type_ == BPMN.parallelGateway:
@@ -423,6 +425,7 @@ def _fill_plugin_filter(group: UiTemplateTaskGroup):
     plugin_filter = {"or": []}
 
     for child in children:
+        # TODO allow notes (or similar) to specify custom plugin filter in workflow
         assert isinstance(child, ActivityLike)
         assert child.type_ in (QHANA.serviceTask, BPMN.serviceTask)
 
@@ -435,6 +438,7 @@ def _fill_plugin_filter(group: UiTemplateTaskGroup):
             if i.attrib.get("name", "").startswith("qhana"):
                 attributes[i.attrib["name"]] = i.text.strip() if i.text else ""
         match attributes:
+            # FIXME: check if "qhanaIdentifier" OR "qhanaPlugin"!!!!!
             case {"qhanaIdentifier": identifier, "qhanaVersion": version} if (
                 identifier.strip() and version.strip()
             ):
@@ -564,6 +568,7 @@ def _parse_bpmn(bpmn: str):
                 print(node.tag, node.attrib)
 
     # postprocess flows
+    # TODO use flows to annotate tab order (next/prev)
     for flow in parsed.flows.values():
         match flow.xml.attrib:
             case {"sourceRef": source_id, "targetRef": target_id}:
@@ -634,7 +639,7 @@ def _parse_bpmn(bpmn: str):
     return parsed
 
 
-if __name__ == "__main__":  # TODO remove later
+if __name__ == "__main__":  # FIXME remove later
     from pathlib import Path
 
     bpmn = Path(
