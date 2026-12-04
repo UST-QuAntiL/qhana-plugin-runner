@@ -5,10 +5,10 @@
       <bpmn:outgoing>Flow_1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:adHocSubProcess id="AdHoc_E1_Wrapper" name="Extracted Fragment E1" qhana:fragmentRef="E1">
-      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="plugin.tc16_and_join_after_extraction_E1">
+      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:outputParameter name="qoutput.architectureData">${qoutput.architectureData}</camunda:outputParameter>
+            <camunda:inputParameter name="qhanaPlugin">tc16_and_join_after_extraction_E1</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>
@@ -21,10 +21,10 @@
       <bpmn:outgoing>Flow_3B</bpmn:outgoing>
     </bpmn:parallelGateway>
     <bpmn:adHocSubProcess id="AdHoc_E2_Wrapper" name="Extracted Fragment E2" qhana:fragmentRef="E2">
-      <bpmn:serviceTask id="ServiceTask_E2_Plugin" name="Extracted Fragment E2" camunda:type="external" camunda:topic="plugin.tc16_and_join_after_extraction_E2">
+      <bpmn:serviceTask id="ServiceTask_E2_Plugin" name="Extracted Fragment E2" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:inputParameter name="qoutput.architectureData">${qoutput.architectureData}</camunda:inputParameter>
+            <camunda:inputParameter name="qhanaPlugin">tc16_and_join_after_extraction_E2</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>
@@ -54,10 +54,10 @@
       <bpmn:outgoing>Flow_4B</bpmn:outgoing>
     </bpmn:adHocSubProcess>
     <bpmn:adHocSubProcess id="AdHoc_E3_Wrapper" name="Extracted Fragment E3" qhana:fragmentRef="E3">
-      <bpmn:serviceTask id="ServiceTask_E3_Plugin" name="Extracted Fragment E3" camunda:type="external" camunda:topic="plugin.tc16_and_join_after_extraction_E3">
+      <bpmn:serviceTask id="ServiceTask_E3_Plugin" name="Extracted Fragment E3" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:inputParameter name="qoutput.diagramReview">${qoutput.diagramReview}</camunda:inputParameter>
+            <camunda:inputParameter name="qhanaPlugin">tc16_and_join_after_extraction_E3</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>

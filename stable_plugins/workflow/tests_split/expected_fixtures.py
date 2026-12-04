@@ -1793,4 +1793,52 @@ EXPECTED = {
             },
         ],
     },
+    "tc61_new_style.bpmn": {
+        "main_nodes": [
+            ("startEvent", "StartEvent_1"),
+            ("adHocSubProcess[wrapper=E1]", "AdHoc_E1_Wrapper"),
+            ("adHocSubProcess[original]", "AdHoc_1"),
+            ("endEvent", "EndEvent_1"),
+        ],
+        "main_flows": [
+            ("Flow_1", "StartEvent_1", "AdHoc_E1_Wrapper", None),
+            ("Flow_2", "AdHoc_E1_Wrapper", "AdHoc_1", None),
+            ("Flow_3", "AdHoc_1", "EndEvent_1", None),
+        ],
+        "fragments": [
+            {
+                "fragment_id": "E1",
+                "process_id": "tc61_new_style_E1",
+                "wrapper_id": "AdHoc_E1_Wrapper",
+                "inputs": ["textInput"],
+                "outputs": [],
+                "task_ids": ["Activity_1"],
+                "flow_ids": ["Flow_E1_start", "Flow_E1_end"],
+            }
+        ],
+    },
+    "tc62_new_style_transformed.bpmn": {
+        "main_nodes": [
+            ("startEvent", "StartEvent_1"),
+            ("adHocSubProcess[wrapper=E1]", "AdHoc_E1_Wrapper"),
+            ("adHocSubProcess[original]", "AdHoc_1"),
+            ("endEvent", "EndEvent_1"),
+        ],
+        "main_flows": [
+            ("Flow_1", "StartEvent_1", "AdHoc_E1_Wrapper", None),
+            ("Flow_2", "AdHoc_E1_Wrapper", "AdHoc_1", None),
+            ("Flow_3", "AdHoc_1", "EndEvent_1", None),
+        ],
+        "fragments": [
+            {
+                "fragment_id": "E1",
+                "process_id": "tc62_new_style_transformed_E1",
+                "wrapper_id": "AdHoc_E1_Wrapper",
+                "inputs": ["textInput"],
+                "outputs": [],
+                "task_ids": ["Activity_1"],
+                "flow_ids": ["Flow_E1_start", "Flow_E1_end"],
+            }
+        ],
+    },
 }

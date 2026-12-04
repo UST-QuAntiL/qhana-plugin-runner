@@ -16,10 +16,10 @@
       <bpmn:outgoing>Flow_1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:adHocSubProcess id="AdHoc_E1_Wrapper" name="Extracted Fragment E1" qhana:fragmentRef="E1">
-      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="plugin.tc33_pool_lane_preservation_E1">
+      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:outputParameter name="qoutput.configResult">${qoutput.configResult}</camunda:outputParameter>
+            <camunda:inputParameter name="qhanaPlugin">tc33_pool_lane_preservation_E1</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>

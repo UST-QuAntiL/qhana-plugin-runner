@@ -27,10 +27,10 @@
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
     </bpmn:adHocSubProcess>
     <bpmn:adHocSubProcess id="AdHoc_E1_Wrapper" name="Extracted Fragment E1" qhana:fragmentRef="E1">
-      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="plugin.tc18_adhoc_at_start_E1">
+      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:inputParameter name="qoutput.scopeData">${qoutput.scopeData}</camunda:inputParameter>
+            <camunda:inputParameter name="qhanaPlugin">tc18_adhoc_at_start_E1</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>

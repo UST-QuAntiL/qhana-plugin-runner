@@ -5,13 +5,10 @@
       <bpmn:outgoing>Flow_Start_to_DataCreator</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:adHocSubProcess id="AdHoc_E1_Wrapper" name="Extracted Fragment E1" qhana:fragmentRef="E1">
-      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="plugin.DataAnalysisPipeline_E1">
+      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:inputParameter name="start_datasetType">${start_datasetType}</camunda:inputParameter>
-            <camunda:inputParameter name="start_dimensions">${start_dimensions}</camunda:inputParameter>
-            <camunda:inputParameter name="start_numPoints">${start_numPoints}</camunda:inputParameter>
-            <camunda:outputParameter name="qoutput.encodedData">${qoutput.encodedData}</camunda:outputParameter>
+            <camunda:inputParameter name="qhanaPlugin">DataAnalysisPipeline_E1</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>
@@ -51,10 +48,10 @@
       <bpmn:outgoing>Flow_XOR_to_SVM</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:adHocSubProcess id="AdHoc_E2_Wrapper" name="Extracted Fragment E2" qhana:fragmentRef="E2">
-      <bpmn:serviceTask id="ServiceTask_E2_Plugin" name="Extracted Fragment E2" camunda:type="external" camunda:topic="plugin.DataAnalysisPipeline_E2">
+      <bpmn:serviceTask id="ServiceTask_E2_Plugin" name="Extracted Fragment E2" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:inputParameter name="qoutput.encodedData">${qoutput.encodedData}</camunda:inputParameter>
+            <camunda:inputParameter name="qhanaPlugin">DataAnalysisPipeline_E2</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>
@@ -62,10 +59,10 @@
       <bpmn:outgoing>Flow_KMeans_to_Merge</bpmn:outgoing>
     </bpmn:adHocSubProcess>
     <bpmn:adHocSubProcess id="AdHoc_E3_Wrapper" name="Extracted Fragment E3" qhana:fragmentRef="E3">
-      <bpmn:serviceTask id="ServiceTask_E3_Plugin" name="Extracted Fragment E3" camunda:type="external" camunda:topic="plugin.DataAnalysisPipeline_E3">
+      <bpmn:serviceTask id="ServiceTask_E3_Plugin" name="Extracted Fragment E3" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:inputParameter name="qoutput.encodedData">${qoutput.encodedData}</camunda:inputParameter>
+            <camunda:inputParameter name="qhanaPlugin">DataAnalysisPipeline_E3</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>

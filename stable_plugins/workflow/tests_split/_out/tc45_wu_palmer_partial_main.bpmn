@@ -5,16 +5,10 @@
       <bpmn:outgoing>Flow_05mvkgh</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:adHocSubProcess id="AdHoc_E1_Wrapper" name="Extracted Fragment E1" qhana:fragmentRef="E1">
-      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="plugin.Wu_Palmer_Mixed_E1">
+      <bpmn:serviceTask id="ServiceTask_E1_Plugin" name="Extracted Fragment E1" camunda:type="external" camunda:topic="qhana-task">
         <bpmn:extensionElements>
           <camunda:inputOutput>
-            <camunda:inputParameter name="start_attributes">${start_attributes}</camunda:inputParameter>
-            <camunda:inputParameter name="start_entitiesMetadataUrl">${start_entitiesMetadataUrl}</camunda:inputParameter>
-            <camunda:inputParameter name="start_entitiesUrl">${start_entitiesUrl}</camunda:inputParameter>
-            <camunda:inputParameter name="start_mdsDimensions">${start_mdsDimensions}</camunda:inputParameter>
-            <camunda:inputParameter name="start_mdsMaxIter">${start_mdsMaxIter}</camunda:inputParameter>
-            <camunda:inputParameter name="start_taxonomiesZipUrl">${start_taxonomiesZipUrl}</camunda:inputParameter>
-            <camunda:outputParameter name="return.qoutput.mds">${return.qoutput.mds}</camunda:outputParameter>
+            <camunda:inputParameter name="qhanaPlugin">Wu_Palmer_Mixed_E1</camunda:inputParameter>
           </camunda:inputOutput>
         </bpmn:extensionElements>
       </bpmn:serviceTask>
