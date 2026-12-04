@@ -187,16 +187,10 @@ def _deploy_fragment_as_plugin(
         commit=True,
     )
 
-    if base_url:
+    if base_url and base_url.endswith("/"):
         workflow_url = f"{base_url}{frag_blob_id}/"
     else:
-        plugin_runner_url = current_app.config.get(
-            "PLUGIN_RUNNER_URLS", "http://localhost:5005"
-        )
-        if isinstance(plugin_runner_url, list):
-            plugin_runner_url = plugin_runner_url[0]
-        plugin_runner_url = plugin_runner_url.rstrip("/")
-        workflow_url = f"{plugin_runner_url}/plugins/{plugin_instance.identifier}/workflows/{frag_blob_id}/"
+        raise ValueError("Base URL not given or has the wrong format.")
 
     with PLUGIN_REGISTRY_CLIENT as client:
         deploy_workflow_plugin = client.search_by_rel(
