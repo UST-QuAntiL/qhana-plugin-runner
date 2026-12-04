@@ -6,32 +6,32 @@ from typing import Dict, List, Optional, Set, Tuple
 from .models import (
     BPMN_NS,
     BPMNDI_NS,
+    CAMUNDA_NS,
+    NS,
     OMGDC_NS,
     OMGDI_NS,
-    CAMUNDA_NS,
     QHANA_NS,
-    XSI_NS,
-    NS,
     TASK_LOCALNAMES,
-    Node,
+    XSI_NS,
     Flow,
-    Region,
     FragmentResult,
+    Node,
+    Region,
     SplitNotSupported,
-    _localname,
-    _bpmn,
-    _qhana,
-    _camunda,
-    _is_task_like,
-    _strip_incoming_outgoing,
     _add_incoming,
     _add_outgoing,
+    _bpmn,
+    _camunda,
+    _is_task_like,
+    _localname,
+    _qhana,
+    _strip_incoming_outgoing,
 )
 
 VAR_PATTERN = re.compile(r"\$\{([a-zA-Z_][\w.]*)")
 
 
-def _scan_vars_in_element(elem: ET.Element) -> Tuple[Set[str], Set[str]]:
+def _extract_io_vars_from_element(elem: ET.Element) -> Tuple[Set[str], Set[str]]:
     reads: Set[str] = set()
     writes: Set[str] = set()
     for io in elem.findall(f".//{_camunda('inputOutput')}"):
@@ -54,12 +54,12 @@ def _scan_vars_in_element(elem: ET.Element) -> Tuple[Set[str], Set[str]]:
 def _compute_region_io(
     region: Region,
     nodes: Dict[str, Node],
-    all_regions: Optional[List["Region"]] = None,
+    all_regions: Optional[List[Region]] = None,
 ) -> Tuple[List[str], List[str]]:
     reads: Set[str] = set()
     writes: Set[str] = set()
     for nid in region.node_ids:
-        r, w = _scan_vars_in_element(nodes[nid].elem)
+        r, w = _extract_io_vars_from_element(nodes[nid].elem)
         reads |= r
         writes |= w
     reads.discard("output")
@@ -70,7 +70,7 @@ def _compute_region_io(
         for nid, node in nodes.items():
             if nid in region_node_ids:
                 continue
-            r2, _w2 = _scan_vars_in_element(node.elem)
+            r2, _w2 = _extract_io_vars_from_element(node.elem)
             external_reads |= r2
         external_reads.discard("output")
         outputs_set = writes & external_reads
@@ -94,11 +94,12 @@ def _make_wrapper_adhoc(
     flows: Dict[str, Flow],
     all_regions: List["Region"],
     original_process_id: str,
-) -> Tuple[ET.Element, List[str], List[str]]:
+) -> ET.Element:
     fid = f"E{region.index}"
     wrapper_id = f"AdHoc_{fid}_Wrapper"
+
     plugin_task_id = f"ServiceTask_{fid}_Plugin"
-    plugin_topic = f"plugin.{original_process_id}_{fid}"
+    fragment_process_id = f"{original_process_id}_{fid}"
 
     wrapper = ET.Element(
         _bpmn("adHocSubProcess"),
@@ -109,8 +110,6 @@ def _make_wrapper_adhoc(
     )
     wrapper.set(_qhana("fragmentRef"), fid)
 
-    inputs, outputs = _compute_region_io(region, nodes, all_regions)
-
     plugin_task = ET.SubElement(
         wrapper,
         _bpmn("serviceTask"),
@@ -120,19 +119,16 @@ def _make_wrapper_adhoc(
         },
     )
     plugin_task.set(_camunda("type"), "external")
-    plugin_task.set(_camunda("topic"), plugin_topic)
+    plugin_task.set(_camunda("topic"), "qhana-task")
 
-    if inputs or outputs:
-        ext = ET.SubElement(plugin_task, _bpmn("extensionElements"))
-        io = ET.SubElement(ext, _camunda("inputOutput"))
-        for v in inputs:
-            ip = ET.SubElement(io, _camunda("inputParameter"), attrib={"name": v})
-            ip.text = "${" + v + "}"
-        for v in outputs:
-            op = ET.SubElement(io, _camunda("outputParameter"), attrib={"name": v})
-            op.text = "${" + v + "}"
+    ext = ET.SubElement(plugin_task, _bpmn("extensionElements"))
+    io = ET.SubElement(ext, _camunda("inputOutput"))
+    plugin_specifier = ET.SubElement(
+        io, _camunda("inputParameter"), attrib={"name": "qhanaPlugin"}
+    )
+    plugin_specifier.text = fragment_process_id
 
-    return wrapper, inputs, outputs
+    return wrapper
 
 
 def _build_main_process(
@@ -162,20 +158,16 @@ def _build_main_process(
 
     main_order: List[str] = []
     wrapper_elements: Dict[str, ET.Element] = {}
-    wrapper_inputs: Dict[str, List[str]] = {}
-    wrapper_outputs: Dict[str, List[str]] = {}
 
     original_pid_for_topic = original_process.get("id") or "workflow"
     for nid in order:
         if nid in region_by_node:
             r = region_by_node[nid]
             if nid == r.node_ids[0]:
-                wrapper, inputs, outputs = _make_wrapper_adhoc(
+                wrapper = _make_wrapper_adhoc(
                     r, nodes, flows, regions, original_pid_for_topic
                 )
                 wrapper_elements[wrapper.get("id")] = wrapper
-                wrapper_inputs[wrapper.get("id")] = inputs
-                wrapper_outputs[wrapper.get("id")] = outputs
                 main_order.append(wrapper.get("id"))
             continue
         main_order.append(nid)

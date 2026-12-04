@@ -15,8 +15,8 @@ from qhana_plugin_runner.registry_client import PLUGIN_REGISTRY_CLIENT
 from . import plugin
 from .config import CONFIG_KEY, WF_STATE_KEY, get_config_from_registry
 from .parser import get_ad_hoc_tree, split_ui_template_workflow, tree_to_template_tabs
-from .util import extract_wf_properties
 from .splitting import FragmentResult
+from .util import extract_wf_properties
 
 TASK_LOGGER = get_task_logger(__name__)
 
@@ -103,6 +103,8 @@ def _deploy_as_ui_template(workflow_id, base_url: Optional[str] = None):
 
     main_xml, fragments = split_ui_template_workflow(bpmn_bytes.decode(encoding="utf-8"))
 
+    # FIXME: use new style WF Tasks!
+    """
     topic_to_plugin_id: Dict[str, str] = {}
 
     if fragments:
@@ -116,6 +118,10 @@ def _deploy_as_ui_template(workflow_id, base_url: Optional[str] = None):
 
     if topic_to_plugin_id:
         main_xml = _patch_main_xml(main_xml, topic_to_plugin_id)
+    """
+    for fragment in fragments:
+        deployed_plugin_id = _deploy_fragment_as_plugin(fragment, base_url=base_url)
+        assert deployed_plugin_id == fragment.process_id  # TODO remove after test
 
     _, name, _ = extract_wf_properties(bpmn=main_xml)
     ad_hoc_tree = get_ad_hoc_tree(bpmn=main_xml)
