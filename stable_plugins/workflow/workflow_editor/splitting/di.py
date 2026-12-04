@@ -47,10 +47,10 @@ def _bounds_of(shape: ET.Element) -> Optional[Tuple[float, float, float, float]]
         if _localname(ch.tag) == "Bounds":
             try:
                 return (
-                    float(ch.get("x") or 0),
-                    float(ch.get("y") or 0),
-                    float(ch.get("width") or 0),
-                    float(ch.get("height") or 0),
+                    float(ch.get("x", 0)),
+                    float(ch.get("y", 0)),
+                    float(ch.get("width", 30)),
+                    float(ch.get("height", 30)),
                 )
             except ValueError:
                 return None
