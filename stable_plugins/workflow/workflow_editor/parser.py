@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Dict, List, Literal, Optional, Sequence, Set, Tuple, TypeAlias, Union
 from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
+from .splitting import split_workflow, SplitNotSupported, FragmentResult
 
 BPMN_NS = "{http://www.omg.org/spec/BPMN/20100524/MODEL}"
 BPMN_DI_NS = "{http://www.omg.org/spec/BPMN/20100524/DI}"
@@ -187,6 +188,7 @@ class ParsedWorkflow:
 @dataclass()
 class UiTemplateTaskGroup:
     element: ActivityLike | GateLike
+    # TODO use outgoing in template tabs
     outgoing: List["UiTemplateTaskGroup"] = field(default_factory=list)
     children: List["UiTemplateTaskGroup"] = field(default_factory=list)
     plugin_filter: Optional[dict] = None
@@ -199,6 +201,7 @@ class UiTemplateTaskGroup:
     @property
     def name(self) -> str:
         if isinstance(self.element, GateLike):
+            # TODO add tab completing conditions
             if self.element.type_ == BPMN.exclusiveGateway:
                 return "Loop XOR" if self.is_loop else "XOR"
             elif self.element.type_ == BPMN.parallelGateway:
@@ -224,14 +227,18 @@ class UiTemplateTaskGroup:
         return text
 
 
-def split_ui_template_workflow(bpmn: str) -> tuple[str, tuple[str, ...]]:
-    # root = ElementTree.fromstring(bpmn)
+def split_ui_template_workflow(
+    bpmn: str,
+) -> tuple[str, tuple[FragmentResult, ...]]:
+    try:
+        result = split_workflow(bpmn)
+    except SplitNotSupported:
+        return bpmn, tuple()
 
-    # TODO split workflow into a main workflow containing only ad-hoc task groups for the UI template
-    # and 0 or more executable workflows that need to be deployed as plugins.
-    # The main workflow should have an ad-hoc group with the plugin as placeholder for the extracted executable parts.
+    if not result.fragments:
+        return result.main_xml, tuple()
 
-    return bpmn, tuple()
+    return result.main_xml, tuple(result.fragments)
 
 
 def _compact_tree(groups: Sequence[UiTemplateTaskGroup]) -> list[UiTemplateTaskGroup]:
@@ -418,6 +425,7 @@ def _fill_plugin_filter(group: UiTemplateTaskGroup):
     plugin_filter = {"or": []}
 
     for child in children:
+        # TODO allow notes (or similar) to specify custom plugin filter in workflow
         assert isinstance(child, ActivityLike)
         assert child.type_ in (QHANA.serviceTask, BPMN.serviceTask)
 
@@ -430,6 +438,7 @@ def _fill_plugin_filter(group: UiTemplateTaskGroup):
             if i.attrib.get("name", "").startswith("qhana"):
                 attributes[i.attrib["name"]] = i.text.strip() if i.text else ""
         match attributes:
+            # FIXME: check if "qhanaIdentifier" OR "qhanaPlugin"!!!!!
             case {"qhanaIdentifier": identifier, "qhanaVersion": version} if (
                 identifier.strip() and version.strip()
             ):
@@ -559,6 +568,7 @@ def _parse_bpmn(bpmn: str):
                 print(node.tag, node.attrib)
 
     # postprocess flows
+    # TODO use flows to annotate tab order (next/prev)
     for flow in parsed.flows.values():
         match flow.xml.attrib:
             case {"sourceRef": source_id, "targetRef": target_id}:
@@ -629,7 +639,7 @@ def _parse_bpmn(bpmn: str):
     return parsed
 
 
-if __name__ == "__main__":  # TODO remove later
+if __name__ == "__main__":  # FIXME remove later
     from pathlib import Path
 
     bpmn = Path(

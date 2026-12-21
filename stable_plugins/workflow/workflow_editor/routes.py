@@ -1,18 +1,19 @@
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from http import HTTPStatus
 from importlib import resources
-from typing import Literal, Mapping
+from typing import Literal
 from uuid import uuid4
 
-from flask import current_app, render_template
+from flask import render_template
 from flask.globals import request
 from flask.helpers import url_for
 from flask.views import MethodView
 from flask.wrappers import Response
 from flask_smorest import abort
+from kombu.exceptions import OperationalError
 from marshmallow import EXCLUDE
 from werkzeug.utils import secure_filename
-from kombu.exceptions import OperationalError
 
 from qhana_plugin_runner.api.plugin_schemas import (
     ApiLink,
@@ -235,7 +236,14 @@ class WorkflowListView(MethodView):
                 wf_id=wf_id,
                 _external=True,
             )
-            deploy_workflow.s(workflow_url, wf_id, deploy_as=deploy).apply_async()
+            base_url = url_for(
+                f"{WF_EDITOR_BLP.name}.{WorkflowListView.__name__}",
+                _external=True,
+            )
+            assert base_url.endswith("/")  # TODO check URL
+            deploy_workflow.s(
+                workflow_url, wf_id, deploy_as=deploy, base_url=base_url
+            ).apply_async()
 
         try:
             cleanup_autosaved_workflows.s(plugin.name).apply_async()

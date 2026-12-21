@@ -7,6 +7,8 @@ docs/changelog.md
 docs/readme.md
 git-plugins
 local_plugins/
+test-requirements.txt
+celerybeat-schedule.*
 
 # Ignores from Template:
 
@@ -150,4 +152,3 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
-test-requirements.txt

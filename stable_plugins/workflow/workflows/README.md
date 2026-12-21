@@ -25,79 +25,92 @@ poetry run invoke worker --pool=gevent  --concurrency=10 --periodic-scheduler
 
 To model workflows and deploy them you need the [Camunda Modeler](https://camunda.com/download/modeler/).
 
+> [!WARNING]
+> Only Camunda version 7 is supported by this plugin!
+
+
 ## Creating workflows
 
-### Service Tasks
+QHAna workflows are standard BPMN workflows with conventions for variables and external task topics.
 
-QHAna plugins (and plugin steps) are represented as Service Tasks in the modeler.
-Note: You can choose the name of the service task freely.
+### Tasks for invoking a Plugin (or a plugin step)
+
+QHAna plugins (and plugin steps) are represented as external **Service Tasks** in the modeler. The name of the task can be chosen freely. For a plugin task, specify `qhana-task` as the topic name and for a plugin step task specify `FIXME` as the topic name. Both tasks must be of type `External`.
 
 ![Example Service Task](./docs/service-task.png)
 
-### Linking Plugin Tasks
+### Variables specifying the QHAna Plugin
 
-In order for the workflow plugin to know which QHAna plugin should be called when a
-token reaches the service task, set the Implementation option of the service task
-to `External` and the topic to `plugin.name`, where `plugin.` is the prefix and `name`
-the name of the plugin.
+The workflow plugin uses the workflow variables available in the task context to figure out which plugin to call and which inputs to give that plugin.
+The variables that determine the Plugin are:
+- `qhanaPlugin` (string or expression): The plugin identifier (without version).
+- `qhanaPluginVersion` (string or expression): A specific plugin version to be used. (optional)
+- `qhanaName` (string or expression): The human readable name of a plugin.
+- `qhanaDescription` (string or expression): The human readable description of a plugin.
 
-![Example Linking](./docs/linking.png)
+Both `qhanaName` and `qhanaDescription` are optional and only used for documentation purposes.
 
 ### Linking Plugin Step Tasks
 
-Plugin step tasks must be in a topic starting with `plugin-step.`. After the dot
-follows a workflow variable name that contains the step information.
+A plugin step task gets its information on which plugin step to execute from a single variable named `qhanaPluginStep`. This variable must contain data of the following form:
+
+```json
+{
+    "resultUrl": "str"
+    "stepNr": "str|int"
+    "href": "str"
+}
+```
+
+The `resultUrl` refers to the url, where the entire [plugin result](https://qhana-plugin-runner.readthedocs.io/en/latest/plugins.html#processing-plugin-results) object can be obtained.
+The `stepNr` is either an integer index into the list of `steps` in the plugin result object (:warning: steps start with index 1), or a string referring to a unique `stepId` of a step in that list.
+The `href` refers to the `href` url of the step in question.
 
 ### Plugin Output
 
-It is possible to assign a variable to the output of a QHAna plugin. To do this,
-add an entry to the Output Parameters option of the service task. In the Process
-Variable Name field you can specify the variable name as `qoutput.name`, where
-`qoutput.` is the prefix and `name` can be any name that is unused. The process
-variable name is used to map output to input. 
+Every plugin or plugin step task writes its output to a variable called `output`.
+This output either contains the [plugin result](https://qhana-plugin-runner.readthedocs.io/en/latest/plugins.html#processing-plugin-results) data, or data for the next open plugin step, that should be consumed by a plugin step task.
 
+To assign the plugin output to a separate variable, e.g., to avoid overriding the variable content, use the output parameters section to specify the new variable.
 The varibale assignment type should be set to `String or Expression` and the
 variable assignment value field to `${output}`.
 
-Note: The variable will contain all results of the plugin. The [Inputs](#inputs)
-section discusses how to select a specific result as input.
-
 ![Example Output](./docs/output.png)
+
+The prefix `qoutput.` used in the example is not required, but can be used to specify that this variable is an output of a QHAna plugin.
 
 If the plugin needs additional user inputs (i.e. when a new uncleared step is added
 to the steps list of the plugin result) the external task will complete with that
 added step as output instead. Every step of a multi-step plugin invocation must be
-modeled as an individual external task. 
+modeled as an individual external task.
 
-### Plugin Inputs
+### Input parameters for plugins and plugin steps
 
-A QHAna plugin may have one or more inputs. To define inputs in the Camunda
-modeler, add an entry to the Input Parameters option of the service task.
-In case you want to use the output of a QHAna plugin as an input, set the 
-Local Variable Name field to `qinput.name` where `qinput.` is
-the prefix and `name` corresponds to the plugin input parameter name.
+A QHAna plugin (or plugin step) may have one or more inputs.
+To define inputs in the Camunda modeler, add an entry to the Input Parameters option of the service task.
+All variables that specify inputs to the plugin or plugin step endpoint must use the prefix `qinput.` in their variable names.
+The part after the last prefix, i.e., after the last dot, will be used as the parameter name.
 
-Additionally, you may use any variable from the BPMN workflow as input, therefore
-the Local Variable Name should be set to `variable_name`, the name of the variable.
+Simple parameters use string based values.
+Use an expression like `${otherVariable}` to assign the value of `otherVariable` to a specific input parameter.
 
-The Variable Assignment Type should be set to `Map`. To map an output to the input
-add an entry. The `Key` should be set to the variable name of the output (See 
-[Output](#output) section for details). There are different options to set
-the `Value` field:
+File inputs in QHAna require an URL.
+The URL can be provided as a string input using the same mechanism as for simple parameters.
+However, to select a file output by a previous plugin, a different syntax is required.
+File inputs use the `Map` assignment type.
+The map can have the following entries:
+- `from`, which specifies the name of a workflow variable, which should contain a plugin result from which we want to use a file.
+- `name`, containing a file name or a file name pattern using `*` as a wildcard to select a file matching that name or pattern. (optional)
+- `dataType`, containing the datatype of the file that should be used. (optional)
+- `contentType`, containing the mimetype of the file that should be used. (optional)
 
-- `name: output.txt` - With `name` you can select the result by the name property 
-from a QHAna output
-- `dataType: wu-palmer-cache` - With `dataType` you can select the result by the data
-type property from a QHAna output
-- `plain` - Use this option if the input is not from the output of a QHAna 
-plugin.
+Both `dataType` and `contentType` can use `*/` or `/*` to only specify one half of the mimetype like expression.
 
-You can add multiple inputs to the Input Parameters option of the service task.
-
-![Example Inputs](./docs/inputs.png)
+The plugin output specified using `from` is filtered to only allow files matching `name`, `dataType`, **and** `contentType`.
+The first file after all filters were applied is used as the input value for that parameter.
 
 
-### Workflow outputs
+## Workflow outputs
 
 To mark a variable as workflow output add the prefix `return.`. 
 
@@ -106,8 +119,14 @@ Example:
 - `qoutput.someVariable` to `return.qoutput.someVariable`
 - `myVariable` to `return.myVariable`
 
+All variables with that prefix will be added to the final workflow output.
 
-### Human Tasks / Workflow Inputs
+
+## Human Tasks / Workflow Inputs
+
+> [!NOTE]
+> Creating a camunda form also works for the start event of a workflow.
+> This can reduce the required number of human tasks.
 
 For a workflow inputs from Human Tasks may be required. It is
 possible to create a form within the Camunda Modeler that will be displayed
@@ -135,7 +154,15 @@ Other form field types: `enum, file_url`
 
 ![Example Human Task Form](./docs/human-task-form.png)
 
-### Exceptions
+
+## Showing plugin steps as human tasks
+
+Currently, there is no method to show a plugin step to the QHAna user without creating a pair of a human task to specify the step inputs and a QHAna plugin step task to execute the step.
+It is planned to extend human tasks such that they can directly be used to show and execute plugin steps.
+This would allow the use of plugins that create an arbitrary amount of steps in workflows.
+
+
+## Exceptions
 
 Service Tasks representing QHAna plugins may throw BPMN exceptions. For this
 an error boundary event is added to the service task.
@@ -151,9 +178,14 @@ Currently, following exception error codes are supported:
 - qhana-unprocessable-plugin-result-error: There was some (technical) error with the result endpoint of the plugin invocation
 - qhana-plugin-failure: The plugin result indicates a failure condition
 
-### Example Workflows
+
+## Example Workflows
 
 You can find examples in the `/bpmn` directory of the workflows plugin to get started.
+
+> [!WARNING]
+> The examples also include workflows that were not yet refactored to use the new style of QHAna tasks.
+> All external task topics that include a specific plugin ID are indicators of an old style workflow.
 
 ## Deploying Workflows
 
