@@ -141,6 +141,8 @@ def check_for_human_tasks(
         if human_task.delegation_state not in ("PENDING", None):
             continue  # task is already taken
 
+        # FIXME: Add detection for human tasks that are meant to expose plugin steps to the user
+
         # Extract form variables from the rendered form. Cannot use camunda endpoint for form variables (broken)
         form_variables = camunda_client.get_human_task_form_variables(
             human_task_id=human_task.id, form_key=human_task.form_key
