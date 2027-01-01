@@ -72,6 +72,8 @@ def calculation_task(self, db_id: int) -> str:
     min_cluster_size = (
         None if input_params.min_cluster_size < 0 else input_params.min_cluster_size
     )
+    if input_params.min_cluster_size > 1 and input_params.min_cluster_size.is_integer():
+        min_cluster_size = int(input_params.min_cluster_size)
     algorithm_enum = input_params.algorithm_enum
     leaf_size = input_params.leaf_size
     visualize = input_params.visualize
